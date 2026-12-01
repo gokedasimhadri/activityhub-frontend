@@ -1,5 +1,5 @@
 import { NavLink, Outlet } from 'react-router-dom';
-import { CalendarDays, LayoutDashboard, LogOut, PlusCircle, Sparkles, ClipboardList, Users } from 'lucide-react';
+import { CalendarDays, LayoutDashboard, LogOut, PlusCircle, Sparkles, ClipboardList, Users, CreditCard } from 'lucide-react';
 import { useAuth } from '../auth.jsx';
 
 export default function Layout() {
@@ -27,6 +27,9 @@ export default function Layout() {
               </NavLink>
               <NavLink to="/my-registrations" className={link}>
                 <ClipboardList size={18} />My Registrations
+              </NavLink>
+              <NavLink to="/my-payments" className={link}>
+                <CreditCard size={18} />My Payments
               </NavLink>
             </>
           ) : (
