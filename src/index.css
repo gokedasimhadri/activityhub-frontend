@@ -34,7 +34,7 @@ small { font-size: 12.5px; }
 .who small { color: #8397b3; text-transform: capitalize; }
 .icon { background: none; border: 0; color: inherit; cursor: pointer; padding: 6px; border-radius: 8px; display: grid; }
 .icon:hover { background: rgba(127,127,127,.18); }
-.main { padding: 34px 44px 60px; max-width: 1180px; width: 100%; }
+.main { padding: 24px 32px 60px; max-width: 100%; width: 100%; }
 .pagehead { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 22px; flex-wrap: wrap; }
 .pagehead p { margin-top: 4px; }
 

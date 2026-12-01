@@ -10,6 +10,7 @@ import Registrations from './pages/Registrations.jsx';
 import StudentActivities from './pages/student/StudentActivities.jsx';
 import StudentRegistration from './pages/student/StudentRegistration.jsx';
 import StudentMyRegistrations from './pages/student/StudentMyRegistrations.jsx';
+import StudentMyPayments from './pages/student/StudentMyPayments.jsx';
 
 export default function App() {
   const { user, loading } = useAuth();
@@ -25,6 +26,7 @@ export default function App() {
           <Route path="/activities" element={<StudentActivities />} />
           <Route path="/activities/:id/register" element={<StudentRegistration />} />
           <Route path="/my-registrations" element={<StudentMyRegistrations />} />
+          <Route path="/my-payments" element={<StudentMyPayments />} />
           <Route path="*" element={<Navigate to="/" />} />
         </Route>
       </Routes>
