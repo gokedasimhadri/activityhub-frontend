@@ -91,7 +91,7 @@ export default function StudentMyRegistrations() {
     try {
       const res = await api.post('/student/initiate-payment', {
         registrationNumber: regId,
-        activityId: r.activity?._id || r.activityId
+        ITId: r.IT?._id || r.ITId
       });
       const payData = res.data || {};
 
@@ -117,7 +117,7 @@ export default function StudentMyRegistrations() {
         amount: payData.amountInPaise,
         currency: 'INR',
         name: 'Aditya University',
-        description: `Fee: ${payData.activityTitle || r.activity?.title || 'Activity'}`,
+        description: `Fee: ${payData.ITTitle || r.IT?.title || 'IT'}`,
         order_id: payData.orderId,
         prefill: {
           name: payData.studentName || r.formData?.studentName || '',
@@ -193,7 +193,7 @@ export default function StudentMyRegistrations() {
 
     regs.forEach((r) => {
       const pStatus = String(r.paymentStatus || '').toUpperCase();
-      const fee = r.feeAmount || r.activity?.feeAmount || r.payment?.amount || 0;
+      const fee = r.feeAmount || r.IT?.feeAmount || r.payment?.amount || 0;
       const isPaid = r.isPaid || pStatus === 'PAID';
 
       if (isPaid) {
@@ -213,7 +213,7 @@ export default function StudentMyRegistrations() {
   // Filtered registrations
   const filteredRegs = useMemo(() => {
     return regs.filter((r) => {
-      const a = r.activity || {};
+      const a = r.IT || {};
       const t = r.typeInfo || {};
       const pStatus = String(r.paymentStatus || '').toUpperCase();
       const fee = r.feeAmount || a.feeAmount || r.payment?.amount || 0;
@@ -229,7 +229,7 @@ export default function StudentMyRegistrations() {
         const q = searchQuery.toLowerCase().trim();
         const titleMatch = String(a.title || '').toLowerCase().includes(q);
         const deptMatch = String(a.department || '').toLowerCase().includes(q);
-        const typeMatch = String(t.label || a.activityType || a.type || '').toLowerCase().includes(q);
+        const typeMatch = String(t.label || a.ITType || a.type || '').toLowerCase().includes(q);
         const regMatch = String(r.registrationNumber || r.registrationId || '').toLowerCase().includes(q);
         const txnMatch = String(r.paymentId || '').toLowerCase().includes(q);
         if (!titleMatch && !deptMatch && !typeMatch && !regMatch && !txnMatch) return false;
@@ -253,7 +253,7 @@ export default function StudentMyRegistrations() {
             My Registrations
           </h1>
           <p className="muted" style={{ margin: '0.35rem 0 0', fontSize: '1rem' }}>
-            Official overview and records of all university activities you have registered for in the Activity Hub.
+            Official overview and records of all university events you have registered for in the IT Hub.
           </p>
         </div>
 
@@ -459,7 +459,7 @@ export default function StudentMyRegistrations() {
           <Search size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
           <input
             type="text"
-            placeholder="Search activity, category, txn..."
+            placeholder="Search IT, category, txn..."
             value={searchQuery}
             onChange={(e) => {
               setSearchQuery(e.target.value);
@@ -494,11 +494,11 @@ export default function StudentMyRegistrations() {
           </h3>
           <p className="muted" style={{ margin: '0 auto 1.5rem', maxWidth: '420px', fontSize: '0.9rem' }}>
             {regs.length === 0
-              ? "You haven't registered for any university activities yet. Check out the available activities and secure your seat!"
+              ? "You haven't registered for any university events yet. Check out the available events and secure your seat!"
               : 'Try clearing your search query or selecting "All Registrations".'}
           </p>
-          <Link to="/activities" className="btn primary">
-            Explore Available Activities
+          <Link to="/events" className="btn primary">
+            Explore Available events
           </Link>
         </div>
       ) : (
@@ -531,7 +531,7 @@ export default function StudentMyRegistrations() {
               >
                 <th style={{ padding: '13px 14px', width: '40px', textAlign: 'center' }}>#</th>
                 <th style={{ padding: '13px 14px', width: '15%' }}>Registration ID</th>
-                <th style={{ padding: '13px 14px', width: '25%' }}>Activity Name</th>
+                <th style={{ padding: '13px 14px', width: '25%' }}>IT Name</th>
                 <th style={{ padding: '13px 14px', width: '15%' }}>Category & Dean</th>
                 <th style={{ padding: '13px 14px', width: '10%' }}>Status</th>
                 <th style={{ padding: '13px 14px', width: '12%' }}>Payment</th>
@@ -541,7 +541,7 @@ export default function StudentMyRegistrations() {
             </thead>
             <tbody>
               {paginatedRegs.map((r, idx) => {
-                const a = r.activity || {};
+                const a = r.IT || {};
                 const t = r.typeInfo || {};
                 const color = t.color || '#2b4fd8';
 
@@ -613,10 +613,10 @@ export default function StudentMyRegistrations() {
                       )}
                     </td>
 
-                    {/* Activity Name */}
+                    {/* IT Name */}
                     <td style={{ padding: '13px 14px' }}>
                       <div style={{ fontWeight: 700, color: '#0f172a', fontSize: '14px', lineHeight: 1.35, marginBottom: '3px' }}>
-                        {a.title || 'University Activity'}
+                        {a.title || 'University IT'}
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '5px', color: '#64748b', fontSize: '12.5px' }}>
                         <Calendar size={12} color="#94a3b8" /> {fmt(a.startDate)}{a.endDate && a.endDate !== a.startDate ? ` – ${fmt(a.endDate)}` : ''}
@@ -639,7 +639,7 @@ export default function StudentMyRegistrations() {
                           whiteSpace: 'nowrap'
                         }}
                       >
-                        {t.label || a.activityType || a.type || 'Activity'}
+                        {t.label || a.ITType || a.type || 'IT'}
                       </span>
                       <div style={{ fontSize: '12px', color: '#64748b', whiteSpace: 'nowrap', fontWeight: 500 }}>
                         {a.department ? a.department.replace('Dean – ', '').replace('Dean - ', '') : 'Aditya University'}
@@ -963,7 +963,7 @@ export default function StudentMyRegistrations() {
 
             {/* Modal Content */}
             <div style={{ padding: '1.5rem', backgroundColor: '#f8fafc' }}>
-              {/* Activity Info Banner */}
+              {/* IT Info Banner */}
               <div
                 style={{
                   padding: '1.15rem 1.25rem',
@@ -984,18 +984,18 @@ export default function StudentMyRegistrations() {
                       borderRadius: '4px'
                     }}
                   >
-                    {selectedInfo.typeInfo?.label || selectedInfo.activity?.activityType || 'Activity'}
+                    {selectedInfo.typeInfo?.label || selectedInfo.IT?.ITType || 'IT'}
                   </span>
                   <span style={{ fontSize: '13px', color: '#64748b', fontWeight: 500 }}>
-                    · {selectedInfo.activity?.department || 'Aditya University'}
+                    · {selectedInfo.IT?.department || 'Aditya University'}
                   </span>
                 </div>
                 <h4 style={{ margin: '0 0 8px', fontSize: '1.2rem', fontWeight: 700, color: '#0f172a' }}>
-                  {selectedInfo.activity?.title}
+                  {selectedInfo.IT?.title}
                 </h4>
                 <div style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap', fontSize: '13.5px', color: '#64748b' }}>
                   <span style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-                    <Calendar size={14} color="#94a3b8" /> {fmt(selectedInfo.activity?.startDate)} {selectedInfo.activity?.endDate ? `– ${fmt(selectedInfo.activity?.endDate)}` : ''}
+                    <Calendar size={14} color="#94a3b8" /> {fmt(selectedInfo.IT?.startDate)} {selectedInfo.IT?.endDate ? `– ${fmt(selectedInfo.IT?.endDate)}` : ''}
                   </span>
                   <span>Registered: <b style={{ color: '#1e293b' }}>{fmt(selectedInfo.registeredAt)}</b></span>
                 </div>

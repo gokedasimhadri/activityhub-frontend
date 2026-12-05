@@ -14,7 +14,7 @@ export default function Layout() {
         <div className="brand">
           <Sparkles size={20} />
           <div>
-            <b>Activity Hub</b>
+            <b>IT Hub</b>
             <small>Aditya University</small>
           </div>
         </div>
@@ -22,8 +22,8 @@ export default function Layout() {
         <nav className="nav">
           {isStudent ? (
             <>
-              <NavLink to="/activities" end className={link}>
-                <CalendarDays size={18} />Activities
+              <NavLink to="/events" end className={link}>
+                <CalendarDays size={18} />events
               </NavLink>
               <NavLink to="/my-registrations" className={link}>
                 <ClipboardList size={18} />My Registrations
@@ -37,11 +37,11 @@ export default function Layout() {
               <NavLink to="/" end className={link}>
                 <LayoutDashboard size={18} />Dashboard
               </NavLink>
-              <NavLink to="/activities" end className={link}>
-                <CalendarDays size={18} />Activities
+              <NavLink to="/events" end className={link}>
+                <CalendarDays size={18} />events
               </NavLink>
-              <NavLink to="/activities/new" className={link}>
-                <PlusCircle size={18} />New activity
+              <NavLink to="/events/new" className={link}>
+                <PlusCircle size={18} />New IT
               </NavLink>
               {isAdminOrHod && (
                 <NavLink to="/registrations" className={link}>

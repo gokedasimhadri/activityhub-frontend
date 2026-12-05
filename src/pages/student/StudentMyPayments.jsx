@@ -117,7 +117,7 @@ export default function StudentMyPayments() {
         amount: payData.amountInPaise,
         currency: 'INR',
         name: 'Aditya University',
-        description: `Fee: ${payData.activityTitle || p.activityTitle}`,
+        description: `Fee: ${payData.ITTitle || p.ITTitle}`,
         order_id: payData.orderId,
         prefill: {
           name: payData.studentName || p.studentName,
@@ -222,11 +222,11 @@ export default function StudentMyPayments() {
 
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
-        const titleMatch = String(p.activityTitle || '').toLowerCase().includes(q);
+        const titleMatch = String(p.ITTitle || '').toLowerCase().includes(q);
         const refMatch = String(p.paymentId || '').toLowerCase().includes(q);
         const regMatch = String(p.registrationId || '').toLowerCase().includes(q);
         const deptMatch = String(p.department || '').toLowerCase().includes(q);
-        const typeMatch = String(p.activityType || '').toLowerCase().includes(q);
+        const typeMatch = String(p.ITType || '').toLowerCase().includes(q);
         if (!titleMatch && !refMatch && !regMatch && !deptMatch && !typeMatch) return false;
       }
       return true;
@@ -394,7 +394,7 @@ export default function StudentMyPayments() {
             <div class="receipt-header">
               <div>
                 <h2>Official Payment Receipt</h2>
-                <p>Aditya University · Activity Hub</p>
+                <p>Aditya University · IT Hub</p>
               </div>
               <div style="font-size: 10.5px; color: #cbd5e1; text-align: right;">
                 <b>Verified Transaction</b><br/>
@@ -423,8 +423,8 @@ export default function StudentMyPayments() {
                     <td class="val mono" style="color: #2563eb;">${activeReceipt.registrationId || ''}</td>
                   </tr>
                   <tr>
-                    <td class="label">Activity Name</td>
-                    <td class="val">${activeReceipt.activityTitle || ''}</td>
+                    <td class="label">IT Name</td>
+                    <td class="val">${activeReceipt.ITTitle || ''}</td>
                   </tr>
                   <tr>
                     <td class="label">Organizing Department</td>
@@ -489,7 +489,7 @@ export default function StudentMyPayments() {
               My Payments
             </h1>
             <p className="muted" style={{ margin: '0.35rem 0 0', fontSize: '0.92rem' }}>
-              Official payment receipts and fee transaction history for university activities.
+              Official payment receipts and fee transaction history for university events.
             </p>
           </div>
         </div>
@@ -678,7 +678,7 @@ export default function StudentMyPayments() {
           <Search size={15} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
           <input
             type="text"
-            placeholder="Search activity, txn ID, reg ID..."
+            placeholder="Search IT, txn ID, reg ID..."
             value={searchQuery}
             onChange={(e) => {
               setSearchQuery(e.target.value);
@@ -713,11 +713,11 @@ export default function StudentMyPayments() {
           </h3>
           <p className="muted" style={{ margin: '0 auto 1.5rem', maxWidth: '420px', fontSize: '0.9rem' }}>
             {paymentsData.payments.length === 0
-              ? 'When you register for fee-based university activities and complete payment, your receipts and transaction details will appear here.'
+              ? 'When you register for fee-based university events and complete payment, your receipts and transaction details will appear here.'
               : 'Try clearing your search query or selecting "All Payments".'}
           </p>
-          <Link to="/activities" className="btn primary">
-            Explore Available Activities
+          <Link to="/events" className="btn primary">
+            Explore Available events
           </Link>
         </div>
       ) : (
@@ -749,7 +749,7 @@ export default function StudentMyPayments() {
               >
                 <th style={{ padding: '14px 16px', width: '45px', textAlign: 'center' }}>#</th>
                 <th style={{ padding: '14px 16px', width: '16%' }}>Registration ID</th>
-                <th style={{ padding: '14px 16px', width: '27%' }}>Activity Name</th>
+                <th style={{ padding: '14px 16px', width: '27%' }}>IT Name</th>
                 <th style={{ padding: '14px 16px', width: '15%' }}>Category & Dean</th>
                 <th style={{ padding: '14px 16px', width: '11%' }}>Fee Amount</th>
                 <th style={{ padding: '14px 16px', width: '11%' }}>Status</th>
@@ -817,14 +817,14 @@ export default function StudentMyPayments() {
                         </button>
                       </div>
                       <div style={{ fontSize: '11.5px', color: '#94a3b8', marginTop: '3px' }}>
-                        Aditya Activity Hub
+                        Aditya IT Hub
                       </div>
                     </td>
 
-                    {/* Activity Name */}
+                    {/* IT Name */}
                     <td style={{ padding: '14px 16px' }}>
                       <div style={{ fontWeight: 700, color: '#0f172a', fontSize: '14.5px', lineHeight: 1.4, marginBottom: '4px' }}>
-                        {p.activityTitle || 'University Activity'}
+                        {p.ITTitle || 'University IT'}
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#64748b', fontSize: '12.5px' }}>
                         <Calendar size={13} color="#94a3b8" /> Event Date: {fmt(p.startDate)}
@@ -847,7 +847,7 @@ export default function StudentMyPayments() {
                           whiteSpace: 'nowrap'
                         }}
                       >
-                        {p.activityType || 'Activity'}
+                        {p.ITType || 'IT'}
                       </span>
                       <div style={{ fontSize: '12px', color: '#64748b', whiteSpace: 'nowrap' }}>
                         {p.department ? p.department.replace('Dean – ', '').replace('Dean - ', '') : 'Aditya University'}
@@ -1181,7 +1181,7 @@ export default function StudentMyPayments() {
                     Official Payment Receipt
                   </h3>
                   <small style={{ color: '#93c5fd', fontSize: '12px' }}>
-                    Aditya University · Activity Hub
+                    Aditya University · IT Hub
                   </small>
                 </div>
               </div>
@@ -1252,10 +1252,10 @@ export default function StudentMyPayments() {
                   </tr>
                   <tr style={{ borderBottom: '1px solid #e2e8f0' }}>
                     <td style={{ padding: '10px 14px', backgroundColor: '#f8fafc', color: '#64748b', fontWeight: 600, borderRight: '1px solid #e2e8f0' }}>
-                      Activity Name
+                      IT Name
                     </td>
                     <td style={{ padding: '10px 14px', color: '#0f172a', fontWeight: 700 }}>
-                      {activeReceipt.activityTitle}
+                      {activeReceipt.ITTitle}
                     </td>
                   </tr>
                   <tr style={{ borderBottom: '1px solid #e2e8f0' }}>

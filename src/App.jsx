@@ -4,8 +4,8 @@ import Layout from './components/Layout.jsx';
 import Login from './pages/Login.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Activities from './pages/Activities.jsx';
-import ActivityForm from './pages/ActivityForm.jsx';
-import ActivityDetail from './pages/ActivityDetail.jsx';
+import ITForm from './pages/ITForm.jsx';
+import ITDetail from './pages/ITDetail.jsx';
 import Registrations from './pages/Registrations.jsx';
 import StudentActivities from './pages/student/StudentActivities.jsx';
 import StudentRegistration from './pages/student/StudentRegistration.jsx';
@@ -23,8 +23,8 @@ export default function App() {
       <Routes>
         <Route element={<Layout />}>
           <Route path="/" element={<StudentActivities />} />
-          <Route path="/activities" element={<StudentActivities />} />
-          <Route path="/activities/:id/register" element={<StudentRegistration />} />
+          <Route path="/events" element={<StudentActivities />} />
+          <Route path="/events/:id/register" element={<StudentRegistration />} />
           <Route path="/my-registrations" element={<StudentMyRegistrations />} />
           <Route path="/my-payments" element={<StudentMyPayments />} />
           <Route path="*" element={<Navigate to="/" />} />
@@ -38,10 +38,10 @@ export default function App() {
     <Routes>
       <Route element={<Layout />}>
         <Route path="/" element={<Dashboard />} />
-        <Route path="/activities" element={<Activities />} />
-        <Route path="/activities/new" element={<ActivityForm />} />
-        <Route path="/activities/:id" element={<ActivityDetail />} />
-        <Route path="/activities/:id/edit" element={<ActivityForm />} />
+        <Route path="/events" element={<Activities />} />
+        <Route path="/events/new" element={<ITForm />} />
+        <Route path="/events/:id" element={<ITDetail />} />
+        <Route path="/events/:id/edit" element={<ITForm />} />
         <Route path="/registrations" element={<Registrations />} />
         <Route path="*" element={<Navigate to="/" />} />
       </Route>

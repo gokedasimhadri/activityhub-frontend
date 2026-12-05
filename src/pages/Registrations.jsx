@@ -13,7 +13,7 @@ export default function Registrations() {
   const loadRegistrations = () => {
     setLoading(true);
     setErr('');
-    api.get('/activities/student-registrations')
+    api.get('/events/student-registrations')
       .then((r) => setRegistrations(r.data))
       .catch((e) => setErr(errMsg(e)))
       .finally(() => setLoading(false));
@@ -29,8 +29,8 @@ export default function Registrations() {
     return (
       (r.studentName || '').toLowerCase().includes(q) ||
       (r.rollNumber || '').toLowerCase().includes(q) ||
-      (r.activityTitle || '').toLowerCase().includes(q) ||
-      (r.activityType || '').toLowerCase().includes(q)
+      (r.ITTitle || '').toLowerCase().includes(q) ||
+      (r.ITType || '').toLowerCase().includes(q)
     );
   });
 
@@ -39,7 +39,7 @@ export default function Registrations() {
       <header className="pagehead">
         <div>
           <h1>Student Registrations</h1>
-          <p className="muted">Self-service student registrations across all activities</p>
+          <p className="muted">Self-service student registrations across all events</p>
         </div>
         <button className="btn ghost" onClick={loadRegistrations} disabled={loading}>
           {loading ? 'Refreshing…' : 'Refresh'}
@@ -50,7 +50,7 @@ export default function Registrations() {
         <label className="search" style={{ maxWidth: '400px' }}>
           <Search size={16} />
           <input
-            placeholder="Search by student, roll number, or activity..."
+            placeholder="Search by student, roll number, or IT..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -76,7 +76,7 @@ export default function Registrations() {
                   <th style={{ width: '40px' }}>#</th>
                   <th>Student Name</th>
                   <th>Roll Number</th>
-                  <th>Activity</th>
+                  <th>IT</th>
                   <th>Type</th>
                   <th>Registered At</th>
                   <th>Submitted Details</th>
@@ -88,8 +88,8 @@ export default function Registrations() {
                     <td>{idx + 1}</td>
                     <td><b>{r.studentName || '—'}</b></td>
                     <td><code>{r.rollNumber}</code></td>
-                    <td>{r.activityTitle || 'Activity Hub Activity'}</td>
-                    <td><span className="pill submitted" style={{ fontSize: '11.5px' }}>{r.activityType || 'Workshop'}</span></td>
+                    <td>{r.ITTitle || 'IT Hub IT'}</td>
+                    <td><span className="pill submitted" style={{ fontSize: '11.5px' }}>{r.ITType || 'Workshop'}</span></td>
                     <td><small className="muted">{fmt(r.registeredAt)}</small></td>
                     <td>
                       {r.formData && Object.keys(r.formData).length > 0 ? (

@@ -46,7 +46,7 @@ export default function StudentRegistration() {
   const { id } = useParams();
   const nav = useNavigate();
   const { user } = useAuth();
-  const [activity, setActivity] = useState(null);
+  const [IT, setIT] = useState(null);
   const [formData, setFormData] = useState({});
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -59,10 +59,12 @@ export default function StudentRegistration() {
     studentName: '',
     email: '',
     branch: '',
-    gender: 'Male',
+    gender: '',
+    yearOfStudy: '',
     phone: '',
     academicYear: '2026-27'
   });
+  const [additionalFormData, setAdditionalFormData] = useState({});
   const [studentFound, setStudentFound] = useState(false);
   const [isLookingUp, setIsLookingUp] = useState(false);
   const lookupTimeoutRef = useRef(null);
@@ -112,20 +114,41 @@ export default function StudentRegistration() {
   };
 
   useEffect(() => {
-    api.get(`/student/activities/${id}`)
+    api.get(`/student/events/${id}`)
       .then((r) => {
-        setActivity(r.data);
+        setIT(r.data);
         if (r.data.isUnified) {
           const initRoll = user?.rollNumber || '';
+          const cfgDepts = r.data.registrationConfig?.applicableDepartments || [];
+          const defaultBranch = cfgDepts.length === 1
+            ? (cfgDepts[0].name || cfgDepts[0].code || '')
+            : (user?.department && user.department !== 'General' ? user.department : '');
+          const rawGender = (user?.gender || '').toLowerCase();
+          const defaultGender = rawGender === 'male' || rawGender === 'boys'
+            ? 'Boys'
+            : (rawGender === 'female' || rawGender === 'girls' ? 'Girls' : '');
+
           setUnifiedForm({
             rollNumber: initRoll,
             studentName: user?.name || '',
             email: user?.email || '',
-            branch: user?.department || 'CSE',
-            gender: 'Male',
-            phone: '',
+            branch: defaultBranch,
+            gender: defaultGender,
+            yearOfStudy: user?.year || '',
+            phone: user?.mobile || '',
             academicYear: r.data.academicYear || '2026-27'
           });
+          const addInit = {};
+          (r.data.registrationConfig?.additionalFields || []).forEach((fld) => {
+            if (fld.defaultValue !== undefined && fld.defaultValue !== '') {
+              addInit[fld.key] = fld.defaultValue;
+            } else if (fld.key === 'academicYear') {
+              addInit[fld.key] = r.data.academicYear || '2026-27';
+            } else {
+              addInit[fld.key] = '';
+            }
+          });
+          setAdditionalFormData(addInit);
           if (initRoll && initRoll.length >= 5) {
             performLookup(initRoll);
           }
@@ -161,11 +184,11 @@ export default function StudentRegistration() {
     setSubmitting(true);
     setErr('');
     try {
-      const feeAmount = (activity.fee?.hasFee && activity.fee?.amount)
-        ? (parseFloat(activity.fee.amount) || 0)
+      const feeAmount = (IT.fee?.hasFee && IT.fee?.amount)
+        ? (parseFloat(IT.fee.amount) || 0)
         : 0;
 
-      if (activity.isUnified) {
+      if (IT.isUnified) {
         if (!unifiedForm.rollNumber.trim()) {
           setErr('Student Roll Number is required');
           setSubmitting(false);
@@ -183,12 +206,17 @@ export default function StudentRegistration() {
           phone: unifiedForm.phone.trim(),
           branch: unifiedForm.branch.trim(),
           gender: unifiedForm.gender,
-          academicYear: unifiedForm.academicYear
+          yearOfStudy: unifiedForm.yearOfStudy,
+          academicYear: unifiedForm.academicYear,
+          additionalFields: {
+            ...additionalFormData,
+            ...(unifiedForm.yearOfStudy ? { yearOfStudy: unifiedForm.yearOfStudy } : {})
+          }
         });
 
         const regData = regRes.data || {};
 
-        // Trigger Razorpay Payment Gateway if paid activity
+        // Trigger Razorpay Payment Gateway if paid IT
         if (feeAmount > 0 && regData.hasFee) {
           const loaded = await loadRazorpayScript();
           if (!loaded) {
@@ -202,8 +230,8 @@ export default function StudentRegistration() {
             key: keyId,
             amount: regData.amountInPaise || (feeAmount * 100),
             currency: 'INR',
-            name: 'Aditya University Activity Hub',
-            description: `Registration Fee for ${activity.title}`,
+            name: 'Aditya University IT Hub',
+            description: `Registration Fee for ${IT.title}`,
             order_id: regData.orderId || undefined,
             prefill: {
               name: unifiedForm.studentName,
@@ -242,19 +270,19 @@ export default function StudentRegistration() {
       } else {
         await api.post(`/student/register/${id}`, { formData });
       }
-      setSuccess('You have successfully registered for this activity!');
+      setSuccess('You have successfully registered for this IT!');
       setTimeout(() => nav('/my-registrations'), 1800);
     } catch (x) {
       if (!x.response) {
         try {
           await new Promise((r) => setTimeout(r, 600));
-          const check = await api.get(`/student/activities/${id}`);
+          const check = await api.get(`/student/events/${id}`);
           if (check.data?.isRegistered) {
-            setSuccess('You have successfully registered for this activity!');
+            setSuccess('You have successfully registered for this IT!');
             setTimeout(() => nav('/my-registrations'), 1800);
             return;
           }
-        } catch {}
+        } catch { }
         setErr('Unable to reach backend server. Please try again in a moment.');
       } else {
         setErr(errMsg(x));
@@ -264,21 +292,21 @@ export default function StudentRegistration() {
     }
   };
 
-  if (loading) return <div className="splash">Loading activity registration details…</div>;
+  if (loading) return <div className="splash">Loading IT registration details…</div>;
 
-  if (err && !activity) {
+  if (err && !IT) {
     return (
       <div style={{ width: '100%', margin: '2rem 0', padding: '1rem' }}>
         <div className="alert err">{err}</div>
-        <button className="btn ghost" onClick={() => nav('/activities')}>
-          <ArrowLeft size={16} /> Back to Activities
+        <button className="btn ghost" onClick={() => nav('/events')}>
+          <ArrowLeft size={16} /> Back to events
         </button>
       </div>
     );
   }
-  if (!activity) return null;
+  if (!IT) return null;
 
-  const color = activity.typeInfo?.color || '#2563eb';
+  const color = IT.typeInfo?.color || '#2563eb';
 
   return (
     <div style={{ width: '100%', margin: '0', padding: '0 0 3rem' }}>
@@ -398,7 +426,7 @@ export default function StudentRegistration() {
               fontWeight: 600
             }}
           >
-            <ArrowLeft size={15} /> Back to Activities
+            <ArrowLeft size={15} /> Back to events
           </button>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
@@ -412,10 +440,10 @@ export default function StudentRegistration() {
                 borderRadius: '6px'
               }}
             >
-              {activity.typeInfo?.label || activity.type}
+              {IT.typeInfo?.label || IT.type}
             </span>
 
-            {activity.approvalNumber && (
+            {IT.approvalNumber && (
               <span
                 style={{
                   backgroundColor: '#f0fdf4',
@@ -428,7 +456,7 @@ export default function StudentRegistration() {
                   fontFamily: 'monospace'
                 }}
               >
-                {activity.approvalNumber}
+                {IT.approvalNumber}
               </span>
             )}
 
@@ -436,23 +464,23 @@ export default function StudentRegistration() {
               style={{
                 fontSize: '12.5px',
                 fontWeight: 700,
-                color: activity.fee?.hasFee ? '#b45309' : '#047857',
-                background: activity.fee?.hasFee ? '#fffbeb' : '#f0fdf4',
-                border: `1px solid ${activity.fee?.hasFee ? '#fde68a' : '#bbf7d0'}`,
+                color: IT.fee?.hasFee ? '#b45309' : '#047857',
+                background: IT.fee?.hasFee ? '#fffbeb' : '#f0fdf4',
+                border: `1px solid ${IT.fee?.hasFee ? '#fde68a' : '#bbf7d0'}`,
                 padding: '2px 10px',
                 borderRadius: '999px'
               }}
             >
-              {activity.fee?.hasFee ? `Fee: ₹${activity.fee.amount}` : 'Free Registration'}
+              {IT.fee?.hasFee ? `Fee: ₹${IT.fee.amount}` : 'Free Registration'}
             </span>
 
             <span className="muted" style={{ fontSize: '13px' }}>
-              · {activity.department} · {activity.academicYear}
+              · {IT.department} · {IT.academicYear}
             </span>
           </div>
         </div>
 
-        {/* Activity Title */}
+        {/* IT Title */}
         <h1
           style={{
             fontSize: '1.5rem',
@@ -462,13 +490,13 @@ export default function StudentRegistration() {
             lineHeight: 1.3
           }}
         >
-          {activity.title}
+          {IT.title}
         </h1>
 
         {/* Description */}
-        {activity.description && (
+        {IT.description && (
           <p style={{ color: '#475569', fontSize: '0.92rem', lineHeight: 1.55, margin: '0 0 0.85rem' }}>
-            {activity.description}
+            {IT.description}
           </p>
         )}
 
@@ -487,15 +515,15 @@ export default function StudentRegistration() {
         >
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
             <Calendar size={15} style={{ color: '#2563eb' }} />
-            <b>Schedule:</b> {fmt(activity.startDate)}{activity.endDate ? ` – ${fmt(activity.endDate)}` : ''}
+            <b>Schedule:</b> {fmt(IT.startDate)}{IT.endDate ? ` – ${fmt(IT.endDate)}` : ''}
           </span>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
             <MapPin size={15} style={{ color: '#db2777' }} />
-            <b>Venue:</b> {activity.venue || activity.department}
+            <b>Venue:</b> {IT.venue || IT.department}
           </span>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
             <Users size={15} style={{ color: '#059669' }} />
-            <b>Target:</b> {activity.targetAudience || 'Both Student & Faculty'}
+            <b>Target:</b> {IT.targetAudience || 'Both Student & Faculty'}
           </span>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', marginLeft: 'auto' }}>
             <ShieldCheck size={16} style={{ color: '#2563eb' }} />
@@ -504,7 +532,7 @@ export default function StudentRegistration() {
         </div>
       </div>
 
-      {activity.isRegistered ? (
+      {IT.isRegistered ? (
         /* Already Registered Card (Full Width) */
         <div
           className="full-card"
@@ -533,27 +561,27 @@ export default function StudentRegistration() {
             You Are Already Registered
           </h3>
           <p style={{ margin: '0 0 1rem', color: '#64748b', fontSize: '0.95rem' }}>
-            Your registration for <b>{activity.title}</b> is confirmed. You can review your status in My Registrations.
+            Your registration for <b>{IT.title}</b> is confirmed. You can review your status in My Registrations.
           </p>
 
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1.5rem', padding: '0.45rem 1rem', borderRadius: '8px', backgroundColor: activity.paymentStatus === 'PAID' ? '#ecfdf5' : activity.paymentStatus === 'PENDING' ? '#fffbeb' : '#f0f9ff', border: `1px solid ${activity.paymentStatus === 'PAID' ? '#86efac' : activity.paymentStatus === 'PENDING' ? '#fde68a' : '#bae6fd'}` }}>
-            <span style={{ fontSize: '0.88rem', fontWeight: 700, color: activity.paymentStatus === 'PAID' ? '#15803d' : activity.paymentStatus === 'PENDING' ? '#b45309' : '#0369a1' }}>
-              {activity.paymentStatus === 'PAID'
-                ? `✓ Payment Status: Paid (₹${activity.fee?.amount})`
-                : activity.paymentStatus === 'PENDING'
-                ? `⚠ Payment Status: Pending (₹${activity.fee?.amount})`
-                : 'Payment Status: Free (No Fee Required)'}
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1.5rem', padding: '0.45rem 1rem', borderRadius: '8px', backgroundColor: IT.paymentStatus === 'PAID' ? '#ecfdf5' : IT.paymentStatus === 'PENDING' ? '#fffbeb' : '#f0f9ff', border: `1px solid ${IT.paymentStatus === 'PAID' ? '#86efac' : IT.paymentStatus === 'PENDING' ? '#fde68a' : '#bae6fd'}` }}>
+            <span style={{ fontSize: '0.88rem', fontWeight: 700, color: IT.paymentStatus === 'PAID' ? '#15803d' : IT.paymentStatus === 'PENDING' ? '#b45309' : '#0369a1' }}>
+              {IT.paymentStatus === 'PAID'
+                ? `✓ Payment Status: Paid (₹${IT.fee?.amount})`
+                : IT.paymentStatus === 'PENDING'
+                  ? `⚠ Payment Status: Pending (₹${IT.fee?.amount})`
+                  : 'Payment Status: Free (No Fee Required)'}
             </span>
-            {activity.paymentId && (
+            {IT.paymentId && (
               <span style={{ fontSize: '0.8rem', color: '#64748b' }}>
-                · Txn: <code style={{ color: '#0f172a', fontWeight: 600 }}>{activity.paymentId}</code>
+                · Txn: <code style={{ color: '#0f172a', fontWeight: 600 }}>{IT.paymentId}</code>
               </span>
             )}
           </div>
 
           <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center' }}>
-            <button type="button" className="btn ghost" onClick={() => nav('/activities')}>
-              Back to Activities
+            <button type="button" className="btn ghost" onClick={() => nav('/events')}>
+              Back to events
             </button>
             <Link to="/my-registrations" className="btn primary" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
               View My Registrations <ArrowRight size={15} />
@@ -634,193 +662,323 @@ export default function StudentRegistration() {
             </span>
           </div>
 
-          {activity.isUnified ? (
-            /* Unified Portal Form Spread Over Overall Page */
+          {IT.isUnified ? (
+            /* Unified Portal Form Matching Form Preview Pattern */
             <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', width: '100%' }}>
-              {/* ROW 1: Roll Number & Academic Year (2 COLUMNS SPREAD FULL WIDTH) */}
+              {/* TOP APPLICATION PORTAL BANNER */}
+              <div
+                style={{
+                  background: '#f0f6ff',
+                  border: '1px solid #dbeafe',
+                  borderRadius: '12px',
+                  padding: '0.9rem 1.25rem',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.35rem'
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
+                  <span style={{ fontSize: '13px', fontWeight: 700, color: '#1d4ed8' }}>
+                    IT Hub Application ({IT.targetAudience === 'Both' || IT.targetAudience === 'Both Student & Faculty' ? 'Student & Faculty Portal' : 'Student Portal'})
+                  </span>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.4rem' }}>
+                    {(IT.registrationConfig?.applicableBoys ?? true) && (
+                      <span style={{ fontSize: '11.5px', fontWeight: 600, background: '#fff', border: '1px solid #cbd5e1', borderRadius: '999px', padding: '2px 10px', color: '#0f172a' }}>Boys</span>
+                    )}
+                    {(IT.registrationConfig?.applicableGirls ?? true) && (
+                      <span style={{ fontSize: '11.5px', fontWeight: 600, background: '#fff', border: '1px solid #cbd5e1', borderRadius: '999px', padding: '2px 10px', color: '#0f172a' }}>Girls</span>
+                    )}
+                    {IT.registrationConfig?.applicableHostlers && (
+                      <span style={{ fontSize: '11.5px', fontWeight: 600, background: '#fff', border: '1px solid #cbd5e1', borderRadius: '999px', padding: '2px 10px', color: '#0f172a' }}>Hostlers</span>
+                    )}
+                    {IT.registrationConfig?.applicableSchoolName && (
+                      <span style={{ fontSize: '11.5px', fontWeight: 600, background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '999px', padding: '2px 10px', color: '#1d4ed8' }}>
+                        {IT.registrationConfig.applicableSchoolName}
+                        {(IT.registrationConfig?.applicableDepartments || []).length > 0
+                          ? ` (${IT.registrationConfig.applicableDepartments.length} Dept${IT.registrationConfig.applicableDepartments.length > 1 ? 's' : ''})`
+                          : ''}
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <span style={{ fontSize: '12px', color: '#2563eb' }}>
+                  Registration is enabled exclusively for Students in the IT Hub portal (/events).
+                </span>
+              </div>
+
+              {/* EVENT SUMMARY CARD HEADER */}
+              <div
+                style={{
+                  border: '1px solid #e2e8f0',
+                  borderRadius: '12px',
+                  padding: '1rem 1.25rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  flexWrap: 'wrap',
+                  gap: '0.75rem',
+                  background: '#ffffff'
+                }}
+              >
+                <div>
+                  <div style={{ fontSize: '15.5px', fontWeight: 800, color: '#0f172a', marginBottom: '0.2rem' }}>
+                    {IT.title}
+                  </div>
+                  <div style={{ fontSize: '12.5px', color: '#64748b' }}>
+                    {IT.deanCategory || IT.department} · {fmt(IT.startDate)} · {IT.venue || 'Aditya University Campus'}
+                  </div>
+                </div>
+                <span
+                  style={{
+                    background: '#0f172a',
+                    color: '#ffffff',
+                    fontSize: '12px',
+                    fontWeight: 700,
+                    padding: '5px 14px',
+                    borderRadius: '999px'
+                  }}
+                >
+                  Student Registration Form
+                </span>
+              </div>
+
+              {/* SECTION 1: PARTICIPANT DETAILS (STUDENT VIEW) */}
+              <div style={{ fontSize: '12.5px', fontWeight: 800, color: '#334155', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                1. PARTICIPANT DETAILS (STUDENT VIEW)
+              </div>
+
+              {/* ROW 1: Roll Number & Full Name */}
               <div className="grid-2col">
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-                    <label style={{ fontWeight: 700, color: '#1e293b', fontSize: '14px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                      Student Roll Number <span style={{ color: '#ef4444' }}>*</span>
+                    <label style={{ fontWeight: 700, color: '#1e293b', fontSize: '13.5px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                      Roll Number <span style={{ color: '#ef4444' }}>*</span>
                     </label>
                     {isLookingUp ? (
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '12px', color: '#2563eb', fontWeight: 600 }}>
                         <Loader2 size={13} className="spin" /> Verifying...
                       </span>
                     ) : studentFound ? (
-                      <span
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                          fontSize: '11.5px',
-                          fontWeight: 700,
-                          color: '#15803d',
-                          background: '#dcfce7',
-                          padding: '2px 8px',
-                          borderRadius: '6px'
-                        }}
-                      >
-                        <CheckCircle2 size={12} /> Student Verified
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '11.5px', fontWeight: 700, color: '#15803d', background: '#dcfce7', padding: '2px 8px', borderRadius: '6px' }}>
+                        <CheckCircle2 size={12} /> Verified
                       </span>
                     ) : null}
                   </div>
-
-                  <div className="reg-input-wrap">
-                    <span className="reg-input-icon">
-                      <Hash size={18} style={{ color: studentFound ? '#16a34a' : '#64748b' }} />
-                    </span>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. 23MH1A0562"
-                      value={unifiedForm.rollNumber}
-                      onChange={(e) => handleRollChange(e.target.value)}
-                      className="reg-input"
-                      style={{
-                        letterSpacing: '0.5px',
-                        textTransform: 'uppercase',
-                        fontWeight: 700,
-                        borderColor: studentFound ? '#86efac' : '#cbd5e1',
-                        backgroundColor: studentFound ? '#fafffd' : '#ffffff'
-                      }}
-                    />
-                  </div>
-                  <span style={{ fontSize: '12px', color: studentFound ? '#16a34a' : '#64748b', marginTop: '0.4rem', display: 'block' }}>
-                    {studentFound
-                      ? '✓ Verified with Aditya University records. Details auto-populated below.'
-                      : 'Type roll number (e.g. 23MH1A0562) to auto-populate name, branch, and contact.'}
-                  </span>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Enter roll number (e.g. 23A91A0501)"
+                    value={unifiedForm.rollNumber}
+                    onChange={(e) => handleRollChange(e.target.value)}
+                    className="reg-input"
+                    style={{ paddingLeft: '14px', textTransform: 'uppercase' }}
+                  />
                 </div>
 
                 <div>
-                  <label style={{ fontWeight: 700, color: '#1e293b', marginBottom: '0.5rem', fontSize: '14px' }}>
-                    Academic Year <span style={{ color: '#ef4444' }}>*</span>
+                  <label style={{ fontWeight: 700, color: '#1e293b', marginBottom: '0.5rem', fontSize: '13.5px', display: 'block' }}>
+                    Full Name <span style={{ color: '#ef4444' }}>*</span>
                   </label>
-                  <div className="reg-input-wrap">
-                    <span className="reg-input-icon">
-                      <CalendarDays size={18} />
-                    </span>
-                    <select
-                      value={unifiedForm.academicYear}
-                      onChange={(e) => setUnifiedForm(prev => ({ ...prev, academicYear: e.target.value }))}
-                      className="reg-select"
-                    >
-                      {ACADEMIC_YEAR_OPTIONS.map((yr) => (
-                        <option key={yr} value={yr}>{yr}</option>
-                      ))}
-                    </select>
-                  </div>
-                  <span style={{ fontSize: '12px', color: '#64748b', marginTop: '0.4rem', display: 'block' }}>
-                    Select current academic session for participation records.
-                  </span>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Enter full name"
+                    value={unifiedForm.studentName}
+                    onChange={(e) => setUnifiedForm(prev => ({ ...prev, studentName: e.target.value }))}
+                    className="reg-input"
+                    style={{ paddingLeft: '14px' }}
+                  />
                 </div>
               </div>
 
-              {/* ROW 2: Name & Email (2 COLUMNS SPREAD FULL WIDTH) */}
+              {/* ROW 2: Email Address & Mobile Number */}
               <div className="grid-2col">
                 <div>
-                  <label style={{ fontWeight: 700, color: '#1e293b', marginBottom: '0.5rem', fontSize: '14px' }}>
-                    Student Full Name <span style={{ color: '#ef4444' }}>*</span>
+                  <label style={{ fontWeight: 700, color: '#1e293b', marginBottom: '0.5rem', fontSize: '13.5px', display: 'block' }}>
+                    Email Address <span style={{ color: '#ef4444' }}>*</span>
                   </label>
-                  <div className="reg-input-wrap">
-                    <span className="reg-input-icon">
-                      <User size={18} />
-                    </span>
-                    <input
-                      type="text"
-                      required
-                      placeholder="Enter full name"
-                      value={unifiedForm.studentName}
-                      onChange={(e) => setUnifiedForm(prev => ({ ...prev, studentName: e.target.value }))}
-                      className="reg-input"
-                    />
-                  </div>
+                  <input
+                    type="email"
+                    required
+                    placeholder="Enter email address"
+                    value={unifiedForm.email}
+                    onChange={(e) => setUnifiedForm(prev => ({ ...prev, email: e.target.value }))}
+                    className="reg-input"
+                    style={{ paddingLeft: '14px' }}
+                  />
                 </div>
 
                 <div>
-                  <label style={{ fontWeight: 700, color: '#1e293b', marginBottom: '0.5rem', fontSize: '14px' }}>
-                    Email Address <span style={{ color: '#ef4444' }}>*</span>
+                  <label style={{ fontWeight: 700, color: '#1e293b', marginBottom: '0.5rem', fontSize: '13.5px', display: 'block' }}>
+                    Mobile Number <span style={{ color: '#ef4444' }}>*</span>
                   </label>
-                  <div className="reg-input-wrap">
-                    <span className="reg-input-icon">
-                      <Mail size={18} />
-                    </span>
-                    <input
-                      type="email"
-                      required
-                      placeholder="Enter email address"
-                      value={unifiedForm.email}
-                      onChange={(e) => setUnifiedForm(prev => ({ ...prev, email: e.target.value }))}
-                      className="reg-input"
-                    />
-                  </div>
+                  <input
+                    type="tel"
+                    required
+                    placeholder="Enter 10-digit mobile number"
+                    value={unifiedForm.phone}
+                    onChange={(e) => setUnifiedForm(prev => ({ ...prev, phone: e.target.value }))}
+                    className="reg-input"
+                    style={{ paddingLeft: '14px' }}
+                  />
                 </div>
               </div>
 
-              {/* ROW 3: Branch, Gender & Phone Number (3 COLUMNS SPREAD FULL WIDTH) */}
-              <div className="grid-3col">
+              {/* ROW 3: Category / Gender (Boys / Girls) & Year of Study */}
+              <div className="grid-2col">
                 <div>
-                  <label style={{ fontWeight: 700, color: '#1e293b', marginBottom: '0.5rem', fontSize: '14px' }}>
-                    Branch / Department <span style={{ color: '#ef4444' }}>*</span>
+                  <label style={{ fontWeight: 700, color: '#1e293b', marginBottom: '0.5rem', fontSize: '13.5px', display: 'block' }}>
+                    Category / Gender (Boys / Girls) <span style={{ color: '#ef4444' }}>*</span>
                   </label>
-                  <div className="reg-input-wrap">
-                    <span className="reg-input-icon">
-                      <GraduationCap size={18} />
-                    </span>
+                  <select
+                    required
+                    value={unifiedForm.gender}
+                    onChange={(e) => setUnifiedForm(prev => ({ ...prev, gender: e.target.value }))}
+                    className="reg-select"
+                    style={{ paddingLeft: '14px' }}
+                  >
+                    <option value="">Select (Boys or Girls)</option>
+                    {(IT.registrationConfig?.applicableBoys ?? true) && <option value="Boys">Boys</option>}
+                    {(IT.registrationConfig?.applicableGirls ?? true) && <option value="Girls">Girls</option>}
+                  </select>
+                </div>
+
+                <div>
+                  <label style={{ fontWeight: 700, color: '#1e293b', marginBottom: '0.5rem', fontSize: '13.5px', display: 'block' }}>
+                    Year of Study <span style={{ color: '#ef4444' }}>*</span>
+                  </label>
+                  {(() => {
+                    const cfgYears = IT.registrationConfig?.applicableYears || [];
+                    const yearOptions = (!cfgYears.length || cfgYears.includes('All'))
+                      ? ['1st Year', '2nd Year', '3rd Year', '4th Year']
+                      : cfgYears;
+                    return (
+                      <>
+                        <select
+                          required
+                          value={unifiedForm.yearOfStudy}
+                          onChange={(e) => setUnifiedForm(prev => ({ ...prev, yearOfStudy: e.target.value }))}
+                          className="reg-select"
+                          style={{ paddingLeft: '14px' }}
+                        >
+                          <option value="">Select Year</option>
+                          {yearOptions.map((yr) => (
+                            <option key={yr} value={yr}>{yr}</option>
+                          ))}
+                        </select>
+                        <span style={{ fontSize: '11.5px', color: '#64748b', marginTop: '0.35rem', display: 'block' }}>
+                          Options: {yearOptions.join(', ')}
+                        </span>
+                      </>
+                    );
+                  })()}
+                </div>
+              </div>
+
+              {/* ROW 4: Department (School Name) */}
+              <div className="grid-2col">
+                <div>
+                  <label style={{ fontWeight: 700, color: '#1e293b', marginBottom: '0.5rem', fontSize: '13.5px', display: 'block' }}>
+                    Department{IT.registrationConfig?.applicableSchoolName ? ` (${IT.registrationConfig.applicableSchoolName})` : ''} <span style={{ color: '#ef4444' }}>*</span>
+                  </label>
+                  {(IT.registrationConfig?.applicableDepartments || []).length > 0 ? (
+                    <select
+                      required
+                      value={unifiedForm.branch}
+                      onChange={(e) => setUnifiedForm(prev => ({ ...prev, branch: e.target.value }))}
+                      className="reg-select"
+                      style={{ paddingLeft: '14px' }}
+                    >
+                      <option value="">Select Department</option>
+                      {IT.registrationConfig.applicableDepartments.map((d, idx) => {
+                        const deptVal = d.name || d.code;
+                        return <option key={d._id || deptVal || idx} value={deptVal}>{deptVal}</option>;
+                      })}
+                    </select>
+                  ) : (
                     <input
                       type="text"
                       required
-                      placeholder="e.g. CSE, IT, ECE"
+                      placeholder="e.g. CSE, IT, ECE, AUS-MS"
                       value={unifiedForm.branch}
                       onChange={(e) => setUnifiedForm(prev => ({ ...prev, branch: e.target.value }))}
                       className="reg-input"
+                      style={{ paddingLeft: '14px' }}
                     />
-                  </div>
-                </div>
-
-                <div>
-                  <label style={{ fontWeight: 700, color: '#1e293b', marginBottom: '0.5rem', fontSize: '14px' }}>
-                    Gender <span style={{ color: '#ef4444' }}>*</span>
-                  </label>
-                  <div className="reg-input-wrap">
-                    <span className="reg-input-icon">
-                      <Users size={18} />
-                    </span>
-                    <select
-                      value={unifiedForm.gender}
-                      onChange={(e) => setUnifiedForm(prev => ({ ...prev, gender: e.target.value }))}
-                      className="reg-select"
-                    >
-                      <option value="Male">Male</option>
-                      <option value="Female">Female</option>
-                      <option value="Other">Other</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div>
-                  <label style={{ fontWeight: 700, color: '#1e293b', marginBottom: '0.5rem', fontSize: '14px' }}>
-                    Phone Number
-                  </label>
-                  <div className="reg-input-wrap">
-                    <span className="reg-input-icon">
-                      <Phone size={18} />
-                    </span>
-                    <input
-                      type="tel"
-                      placeholder="Enter 10-digit mobile number"
-                      value={unifiedForm.phone}
-                      onChange={(e) => setUnifiedForm(prev => ({ ...prev, phone: e.target.value }))}
-                      className="reg-input"
-                    />
-                  </div>
+                  )}
                 </div>
               </div>
 
+              {/* SECTION 2: Dynamic Form Preview Fields (registrationConfig.additionalFields) */}
+              {(IT.registrationConfig?.additionalFields || []).length > 0 && (
+                <div
+                  style={{
+                    borderTop: '1px solid #e2e8f0',
+                    paddingTop: '1.25rem',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '1rem'
+                  }}
+                >
+                  <div style={{ fontSize: '12.5px', fontWeight: 800, color: '#6d28d9', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                    2. {(IT.registrationConfig?.relevantFormName || 'Event Form').toUpperCase()} FIELDS
+                    {IT.registrationConfig?.relevantFormUniqueId ? ` (UNIQUE ID: ${IT.registrationConfig.relevantFormUniqueId.toUpperCase()})` : ''}
+                  </div>
+                  <div className="grid-2col">
+                    {(IT.registrationConfig.additionalFields || []).map((fld) => {
+                      const val = additionalFormData[fld.key] ?? '';
+                      const setVal = (v) => setAdditionalFormData((prev) => ({ ...prev, [fld.key]: v }));
+                      const hasOptions = Array.isArray(fld.options) && fld.options.length > 0;
+                      const inputType = fld.type === 'number' ? 'number' : fld.type === 'date' ? 'date' : fld.type === 'email' ? 'email' : 'text';
+
+                      return (
+                        <div key={fld.key || fld.label}>
+                          <label style={{ fontWeight: 700, color: '#1e293b', marginBottom: '0.5rem', fontSize: '14px', display: 'block' }}>
+                            {fld.label} {fld.required && <span style={{ color: '#ef4444' }}>*</span>}
+                          </label>
+                          {hasOptions ? (
+                            <select
+                              required={Boolean(fld.required)}
+                              value={val}
+                              onChange={(e) => setVal(e.target.value)}
+                              className="reg-select"
+                              style={{ paddingLeft: '14px' }}
+                            >
+                              <option value="">Select {fld.label}</option>
+                              {fld.options.map((opt) => (
+                                <option key={opt} value={opt}>{opt}</option>
+                              ))}
+                            </select>
+                          ) : fld.type === 'textarea' ? (
+                            <textarea
+                              required={Boolean(fld.required)}
+                              value={val}
+                              onChange={(e) => setVal(e.target.value)}
+                              placeholder={`Enter ${fld.label}`}
+                              rows={3}
+                              className="reg-input"
+                              style={{ paddingLeft: '14px' }}
+                            />
+                          ) : (
+                            <input
+                              type={inputType}
+                              required={Boolean(fld.required)}
+                              value={val}
+                              onChange={(e) => setVal(e.target.value)}
+                              placeholder={`Enter ${fld.label}`}
+                              className="reg-input"
+                              style={{ paddingLeft: '14px' }}
+                            />
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               {/* ROW 4: Registration Fee & Confirmation Notice (FULL WIDTH) */}
-              {activity.fee?.hasFee ? (
+              {IT.fee?.hasFee ? (
                 <div
                   style={{
                     background: '#fffbeb',
@@ -849,10 +1007,10 @@ export default function StudentRegistration() {
                   </div>
                   <div>
                     <div style={{ fontSize: '14px', fontWeight: 700, color: '#92400e' }}>
-                      Registration Fee: ₹{activity.fee.amount}
+                      Registration Fee: ₹{IT.fee.amount}
                     </div>
                     <div style={{ fontSize: '12.5px', color: '#b45309' }}>
-                      Payment will be processed in accordance with university activity guidelines upon confirmation.
+                      Payment will be processed in accordance with university IT guidelines upon confirmation.
                     </div>
                   </div>
                 </div>
@@ -888,14 +1046,14 @@ export default function StudentRegistration() {
                       Free Registration
                     </div>
                     <div style={{ fontSize: '12.5px', color: '#15803d' }}>
-                      No registration fee required for this activity. Your participation will be registered instantly.
+                      No registration fee required for this IT. Your participation will be registered instantly.
                     </div>
                   </div>
                 </div>
               )}
 
               {/* Eligibility criteria badge */}
-              {activity.eligibility && (
+              {IT.eligibility && (
                 <div
                   style={{
                     background: '#f8fafc',
@@ -913,9 +1071,9 @@ export default function StudentRegistration() {
                   <span>
                     <b>Eligibility Criteria:</b> Applicable for{' '}
                     {[
-                      activity.eligibility.applicableBoys && 'Boys',
-                      activity.eligibility.applicableGirls && 'Girls',
-                      activity.eligibility.applicableHostlers && 'Hostlers'
+                      IT.eligibility.applicableBoys && 'Boys',
+                      IT.eligibility.applicableGirls && 'Girls',
+                      IT.eligibility.applicableHostlers && 'Hostlers'
                     ].filter(Boolean).join(', ') || 'All Students'}
                   </span>
                 </div>
@@ -961,13 +1119,13 @@ export default function StudentRegistration() {
                   {submitting ? (
                     <>
                       <Loader2 size={18} className="spin" />{' '}
-                      {activity.fee?.hasFee && parseFloat(activity.fee.amount) > 0
+                      {IT.fee?.hasFee && parseFloat(IT.fee.amount) > 0
                         ? 'Initiating Payment…'
                         : 'Confirming Registration…'}
                     </>
-                  ) : activity.fee?.hasFee && parseFloat(activity.fee.amount) > 0 ? (
+                  ) : IT.fee?.hasFee && parseFloat(IT.fee.amount) > 0 ? (
                     <>
-                      <CreditCard size={18} /> Proceed to Payment (₹{activity.fee.amount}) <ArrowRight size={18} />
+                      <CreditCard size={18} /> Proceed to Payment (₹{IT.fee.amount}) <ArrowRight size={18} />
                     </>
                   ) : (
                     <>
@@ -978,7 +1136,7 @@ export default function StudentRegistration() {
               </div>
             </form>
           ) : (
-            /* Local Activity Registration Form Spread Over Overall Page */
+            /* Local IT Registration Form Spread Over Overall Page */
             <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', width: '100%' }}>
               <div
                 style={{
@@ -997,7 +1155,7 @@ export default function StudentRegistration() {
               </div>
 
               <div className="grid-2col">
-                {(activity.fields || []).map((field) => (
+                {(IT.fields || []).map((field) => (
                   <div key={field.key}>
                     <label style={{ fontWeight: 700, color: '#1e293b', marginBottom: '0.5rem', fontSize: '14px' }}>
                       {field.label}

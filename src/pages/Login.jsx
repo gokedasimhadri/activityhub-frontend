@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useAuth } from '../auth.jsx';
 import { errMsg } from '../api';
-import { useMeta } from '../meta.js';
 
 const forms = [
   ['2.6', 'Workshops organized', '#2b4fd8'],
@@ -13,50 +12,19 @@ const forms = [
 ];
 
 export default function Login() {
-  const { login, register, studentRegister } = useAuth();
-  const meta = useMeta();
+  const { login } = useAuth();
 
-  // 'student-login' | 'student-register' | 'faculty-login' | 'faculty-register'
-  const [userType, setUserType] = useState('student'); // 'student' | 'faculty'
-  const [isRegister, setIsRegister] = useState(false);
-
-  const [f, setF] = useState({
-    name: '',
-    email: '',
-    rollNumber: '',
-    password: '',
-    department: 'CSE'
-  });
+  const [emailOrRoll, setEmailOrRoll] = useState('');
+  const [password, setPassword] = useState('');
   const [err, setErr] = useState('');
   const [submitting, setSubmitting] = useState(false);
-
-  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
 
   const submit = async (e) => {
     e.preventDefault();
     setErr('');
     setSubmitting(true);
     try {
-      if (userType === 'student') {
-        if (isRegister) {
-          await studentRegister({
-            name: f.name,
-            email: f.email,
-            rollNumber: f.rollNumber,
-            password: f.password,
-            department: f.department
-          });
-        } else {
-          // Log in with email or rollNumber
-          await login(f.email || f.rollNumber, f.password);
-        }
-      } else {
-        if (isRegister) {
-          await register(f);
-        } else {
-          await login(f.email, f.password);
-        }
-      }
+      await login(emailOrRoll.trim(), password);
     } catch (x) {
       setErr(errMsg(x));
     } finally {
@@ -64,17 +32,11 @@ export default function Login() {
     }
   };
 
-  const handleRoleTab = (type) => {
-    setUserType(type);
-    setIsRegister(false);
-    setErr('');
-  };
-
   return (
     <div className="login">
       <section className="hero">
         <h1>Every workshop, lecture and visit, recorded once.</h1>
-        <p>Students can discover upcoming department activities, register instantly, and manage participations.</p>
+        <p>Students can discover upcoming department events, register instantly, and manage participations.</p>
         <ul className="formlist">
           {forms.map(([n, t, c]) => (
             <li key={n} style={{ '--c': c }}>
@@ -87,59 +49,16 @@ export default function Login() {
 
       <section className="panel">
         <form onSubmit={submit} className="loginform">
-          <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.25rem' }}>
-            <button
-              type="button"
-              className={`btn ${userType === 'student' ? 'primary' : 'ghost'}`}
-              style={{ flex: 1, padding: '0.5rem' }}
-              onClick={() => handleRoleTab('student')}
-            >
-              🎓 Student
-            </button>
-            <button
-              type="button"
-              className={`btn ${userType === 'faculty' ? 'primary' : 'ghost'}`}
-              style={{ flex: 1, padding: '0.5rem' }}
-              onClick={() => handleRoleTab('faculty')}
-            >
-              👨‍🏫 Faculty / Staff
-            </button>
-          </div>
-
-          <h2>
-            {userType === 'student'
-              ? (isRegister ? 'Student Registration' : 'Student Log In')
-              : (isRegister ? 'Create Faculty Account' : 'Faculty / Staff Log In')}
-          </h2>
-
-          {isRegister && (
-            <label>
-              Full Name
-              <input required value={f.name} onChange={set('name')} placeholder="e.g. Rahul Sharma" />
-            </label>
-          )}
-
-          {userType === 'student' && isRegister && (
-            <label>
-              Roll Number / Student ID
-              <input
-                required
-                value={f.rollNumber}
-                onChange={set('rollNumber')}
-                placeholder="e.g. 22A91A0501"
-                style={{ textTransform: 'uppercase' }}
-              />
-            </label>
-          )}
+          <h2>Student Log In</h2>
 
           <label>
-            {userType === 'student' && !isRegister ? 'Email or Roll Number' : 'University Email'}
+            Email or Roll Number
             <input
-              type={userType === 'student' && !isRegister ? 'text' : 'email'}
+              type="text"
               required
-              value={f.email}
-              onChange={set('email')}
-              placeholder={userType === 'student' && !isRegister ? 'Enter rollnumber or email id' : 'name@aditya.edu'}
+              value={emailOrRoll}
+              onChange={(e) => setEmailOrRoll(e.target.value)}
+              placeholder="Enter rollnumber or email id"
             />
           </label>
 
@@ -148,38 +67,16 @@ export default function Login() {
             <input
               type="password"
               required
-              minLength={6}
-              value={f.password}
-              onChange={set('password')}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
             />
           </label>
 
-          {isRegister && (
-            <label>
-              Department
-              <select value={f.department} onChange={set('department')}>
-                {(meta?.departments || ['CSE', 'ECE', 'EEE', 'MECH', 'CIVIL', 'MCA', 'MBA']).map((d) => (
-                  <option key={d}>{d}</option>
-                ))}
-              </select>
-            </label>
-          )}
-
           {err && <div className="alert err">{err}</div>}
 
           <button className="btn primary wide" disabled={submitting}>
-            {submitting ? 'Please wait…' : (isRegister ? 'Create Account' : 'Log In')}
-          </button>
-
-          <button
-            type="button"
-            className="linkbtn"
-            onClick={() => { setIsRegister(!isRegister); setErr(''); }}
-          >
-            {isRegister
-              ? 'Already registered? Log in here'
-              : (userType === 'student' ? 'New student? Register your account' : 'New faculty? Create an account')}
+            {submitting ? 'Please wait…' : 'Log In'}
           </button>
         </form>
       </section>

@@ -17,8 +17,8 @@ import api, { errMsg } from '../../api';
 
 const fmt = (d) => (d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 
-export default function StudentActivities() {
-  const [activities, setActivities] = useState([]);
+export default function Studentevents() {
+  const [events, setevents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState('');
   const [query, setQuery] = useState('');
@@ -35,31 +35,31 @@ export default function StudentActivities() {
   };
 
   useEffect(() => {
-    api.get('/student/activities')
-      .then((r) => setActivities(r.data))
+    api.get('/student/events')
+      .then((r) => setevents(r.data))
       .catch((e) => setErr(errMsg(e)))
       .finally(() => setLoading(false));
   }, []);
 
-  const departments = ['All', ...new Set(activities.map((a) => a.department).filter(Boolean))];
+  const departments = ['All', ...new Set(events.map((a) => a.department).filter(Boolean))];
 
-  const filtered = activities.filter((a) => {
+  const filtered = events.filter((a) => {
     const matchesQuery = !query.trim() ||
       a.title.toLowerCase().includes(query.toLowerCase()) ||
       (a.description || '').toLowerCase().includes(query.toLowerCase()) ||
-      (a.activityType || '').toLowerCase().includes(query.toLowerCase());
+      (a.ITType || '').toLowerCase().includes(query.toLowerCase());
     const matchesDept = selectedDept === 'All' || a.department === selectedDept;
     return matchesQuery && matchesDept;
   });
 
-  if (loading) return <div className="splash">Loading available activities…</div>;
+  if (loading) return <div className="splash">Loading available events…</div>;
   if (err) return <div className="alert err">{err}</div>;
 
   return (
     <div style={{ maxWidth: '1280px', margin: '0 auto', padding: '1.5rem 1rem' }}>
       <header style={{ marginBottom: '1.75rem' }}>
         <h1 style={{ fontSize: '1.8rem', fontWeight: 700, color: '#0f172a', margin: 0 }}>
-          Available Activities
+          Available events
         </h1>
         <p className="muted" style={{ margin: '0.4rem 0 0', fontSize: '0.95rem' }}>
           Explore workshops, technical visits, guest lectures, and competitions open for student participation.
@@ -72,7 +72,7 @@ export default function StudentActivities() {
           <Search size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
           <input
             type="text"
-            placeholder="Search activities by title, keyword, or type..."
+            placeholder="Search events by title, keyword, or type..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             style={{ width: '100%', paddingLeft: '2.4rem' }}
@@ -95,9 +95,9 @@ export default function StudentActivities() {
       {filtered.length === 0 ? (
         <div className="card" style={{ textAlign: 'center', padding: '3rem 1.5rem' }}>
           <p className="muted" style={{ fontSize: '1.1rem', margin: 0 }}>
-            {activities.length === 0
-              ? 'No activities are currently published or open for registration.'
-              : 'No activities match your search filters.'}
+            {events.length === 0
+              ? 'No events are currently published or open for registration.'
+              : 'No events match your search filters.'}
           </p>
         </div>
       ) : (
@@ -218,7 +218,7 @@ export default function StudentActivities() {
                   )}
                 </div>
 
-                {/* Activity Title (Prominent) */}
+                {/* IT Title (Prominent) */}
                 <h3
                   style={{
                     fontSize: '1.18rem',
@@ -292,7 +292,7 @@ export default function StudentActivities() {
                   </div>
                 </div>
 
-                {/* Compact Registration Confirmation Section (For Registered Activities) */}
+                {/* Compact Registration Confirmation Section (For Registered events) */}
                 {a.isRegistered && (
                   <div
                     style={{
@@ -386,7 +386,7 @@ export default function StudentActivities() {
 
                   {!a.isRegistered ? (
                     <Link
-                      to={`/activities/${a._id}/register`}
+                      to={`/events/${a._id}/register`}
                       style={{
                         display: 'inline-flex',
                         alignItems: 'center',
@@ -437,7 +437,7 @@ export default function StudentActivities() {
                   )}
                 </div>
 
-                {/* Expandable Activity Details Section */}
+                {/* Expandable IT Details Section */}
                 {isExpanded && (
                   <div
                     style={{

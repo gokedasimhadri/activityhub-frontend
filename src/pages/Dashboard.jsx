@@ -16,7 +16,7 @@ export default function Dashboard() {
   const [recent, setRecent] = useState([]);
   useEffect(() => {
     api.get('/stats', { params: { academicYear: ay } }).then((r) => setStats(r.data));
-    api.get('/activities', { params: { academicYear: ay } }).then((r) => setRecent(r.data.slice(0, 6)));
+    api.get('/events', { params: { academicYear: ay } }).then((r) => setRecent(r.data.slice(0, 6)));
   }, [ay]);
   if (!meta || !stats) return <div className="splash">Loading…</div>;
 
@@ -34,28 +34,28 @@ export default function Dashboard() {
         <select value={ay} onChange={(e) => setAy(e.target.value)} aria-label="Academic year">{meta.academicYears.map((y) => <option key={y} value={y}>AY {y}</option>)}</select>
       </header>
 
-      {needsReview && <Link to="/activities?status=submitted" className="alert warn">{st.submitted} {st.submitted === 1 ? 'activity is' : 'activities are'} waiting for your approval. Review now</Link>}
+      {needsReview && <Link to="/events?status=submitted" className="alert warn">{st.submitted} {st.submitted === 1 ? 'IT is' : 'events are'} waiting for your approval. Review now</Link>}
 
       <div className="stats card">
-        <div><b>{stats.total}</b><span>Activities</span></div>
+        <div><b>{stats.total}</b><span>events</span></div>
         <div><b>{stats.participants}</b><span>Student participations</span></div>
         <div><b>{st.approved || 0}</b><span>Approved</span></div>
         <div><b>{(st.submitted || 0) + (st.draft || 0)}</b><span>In progress</span></div>
       </div>
 
       {stats.total === 0 ? (
-        <Empty title="No activities in this academic year yet"><Link to="/activities/new" className="btn primary">Add the first activity</Link></Empty>
+        <Empty title="No events in this academic year yet"><Link to="/events/new" className="btn primary">Add the first IT</Link></Empty>
       ) : (
         <>
           <div className="grid2">
             <div className="card">
-              <h3>Activities by type</h3>
+              <h3>events by type</h3>
               <ResponsiveContainer width="100%" height={Math.max(180, typeData.length * 38)}>
                 <BarChart data={typeData} layout="vertical" margin={{ left: 10, right: 20 }}>
                   <XAxis type="number" allowDecimals={false} hide />
                   <YAxis type="category" dataKey="name" width={150} tickLine={false} axisLine={false} tick={{ fontSize: 13, fill: '#44546a' }} />
                   <Tooltip cursor={{ fill: '#f1f4f9' }} />
-                  <Bar dataKey="n" name="Activities" radius={[0, 8, 8, 0]} barSize={18}>{typeData.map((d) => <Cell key={d.name} fill={d.color} />)}</Bar>
+                  <Bar dataKey="n" name="events" radius={[0, 8, 8, 0]} barSize={18}>{typeData.map((d) => <Cell key={d.name} fill={d.color} />)}</Bar>
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -69,9 +69,9 @@ export default function Dashboard() {
           </div>
 
           <div className="card list">
-            <div className="listhead"><h3>Recent activities</h3><Link to="/activities">View all</Link></div>
+            <div className="listhead"><h3>Recent events</h3><Link to="/events">View all</Link></div>
             {recent.map((a) => (
-              <Link key={a._id} to={`/activities/${a._id}`} className="row" style={{ '--c': meta.types[a.type]?.color }}>
+              <Link key={a._id} to={`/events/${a._id}`} className="row" style={{ '--c': meta.types[a.type]?.color }}>
                 <DateTile date={a.startDate} color={meta.types[a.type]?.color} />
                 <div className="rowmain"><b>{a.title}</b><TypeTag meta={meta.types[a.type]} /></div>
                 <span className="muted count">{a.participantCount} students</span>

@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Check, Pencil, Send, Trash2, X, ToggleLeft, ToggleRight, Users } from 'lucide-react';
-import api, { errMsg } from '../api';
+import api, { errMsg } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { useMeta } from '../meta.js';
 import { DateTile, StatusPill, TypeTag, fmt } from '../components/ui.jsx';
 
-export default function ActivityDetail() {
+export default function ITDetail() {
   const { id } = useParams();
   const nav = useNavigate();
   const { user } = useAuth();
@@ -18,20 +18,20 @@ export default function ActivityDetail() {
   const [studentRegs, setStudentRegs] = useState(null);
   const [regsLoading, setRegsLoading] = useState(false);
 
-  const load = useCallback(() => api.get(`/activities/${id}`).then((r) => setA(r.data)).catch((e) => setMsg({ err: errMsg(e) })), [id]);
+  const load = useCallback(() => api.get(`/events/${id}`).then((r) => setA(r.data)).catch((e) => setMsg({ err: errMsg(e) })), [id]);
   useEffect(() => { load(); }, [load]);
   const run = async (fn, ok) => { try { const r = await fn(); if (ok) setMsg({ ok: typeof ok === 'function' ? ok(r) : ok }); await load(); } catch (e) { setMsg({ err: errMsg(e) }); } };
 
   const loadStudentRegs = () => {
     setRegsLoading(true);
-    api.get(`/activities/${id}/student-registrations`)
+    api.get(`/events/${id}/student-registrations`)
       .then((r) => setStudentRegs(r.data))
       .catch((e) => setMsg({ err: errMsg(e) }))
       .finally(() => setRegsLoading(false));
   };
 
-  const toggleEnable = () => run(() => api.patch(`/activities/${id}/toggle-enable`), (r) => `Activity ${r.data.isEnabled ? 'enabled' : 'disabled'} for students`);
-  const setAudience = (targetAudience) => run(() => api.patch(`/activities/${id}/audience`, { targetAudience }), `Audience set to ${targetAudience}`);
+  const toggleEnable = () => run(() => api.patch(`/events/${id}/toggle-enable`), (r) => `IT ${r.data.isEnabled ? 'enabled' : 'disabled'} for students`);
+  const setAudience = (targetAudience) => run(() => api.patch(`/events/${id}/audience`, { targetAudience }), `Audience set to ${targetAudience}`);
 
   if (msg?.err && !a) return <div className="alert err">{msg.err}</div>;
   if (!a || !meta) return <div className="splash">Loading…</div>;
@@ -42,7 +42,7 @@ export default function ActivityDetail() {
   const addStudents = () => {
     const rows = paste.split('\n').map((l) => l.split(/[,	]/).map((s) => s.trim())).filter((r) => r[0]).map(([rollNumber, name, recognition]) => ({ rollNumber, name, recognition }));
     if (!rows.length) return setMsg({ err: 'Paste at least one roll number' });
-    run(() => api.post(`/activities/${id}/participants`, { participants: rows }), (r) => `${r.data.added} added${r.data.skipped ? `, ${r.data.skipped} skipped (already listed)` : ''}`).then(() => setPaste(''));
+    run(() => api.post(`/events/${id}/participants`, { participants: rows }), (r) => `${r.data.added} added${r.data.skipped ? `, ${r.data.skipped} skipped (already listed)` : ''}`).then(() => setPaste(''));
   };
 
   return (
@@ -61,9 +61,9 @@ export default function ActivityDetail() {
         <div className="actions">
           {a.canEdit && (
             <>
-              <Link to={`/activities/${id}/edit`} className="btn ghost"><Pencil size={16} />Edit</Link>
-              <button className="btn primary" onClick={() => run(() => api.post(`/activities/${id}/submit`), 'Submitted for HOD review')}><Send size={16} />Submit for review</button>
-              <button className="icon danger" title="Delete" aria-label="Delete" onClick={() => { if (confirm('Delete this activity?')) run(() => api.delete(`/activities/${id}`)).then(() => nav('/activities')); }}><Trash2 size={16} /></button>
+              <Link to={`/events/${id}/edit`} className="btn ghost"><Pencil size={16} />Edit</Link>
+              <button className="btn primary" onClick={() => run(() => api.post(`/events/${id}/submit`), 'Submitted for HOD review')}><Send size={16} />Submit for review</button>
+              <button className="icon danger" title="Delete" aria-label="Delete" onClick={() => { if (confirm('Delete this IT?')) run(() => api.delete(`/events/${id}`)).then(() => nav('/events')); }}><Trash2 size={16} /></button>
             </>
           )}
         </div>
@@ -79,7 +79,7 @@ export default function ActivityDetail() {
           <div>
             <b>Student Portal Registration</b>
             <p className="muted" style={{ margin: '0.25rem 0 0', fontSize: '0.85rem' }}>
-              Control whether students can discover and register for this activity.
+              Control whether students can discover and register for this IT.
             </p>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
@@ -115,8 +115,8 @@ export default function ActivityDetail() {
             <p className="muted">Approve to make it official and include it in university reports, or send it back with a note.</p>
           </div>
           <input placeholder="Add a note if sending back (optional for approval)" value={note} onChange={(e) => setNote(e.target.value)} />
-          <button className="btn ok" onClick={() => run(() => api.post(`/activities/${id}/review`, { action: 'approve', note }), 'Activity approved')}><Check size={16} />Approve</button>
-          <button className="btn danger" onClick={() => note.trim() ? run(() => api.post(`/activities/${id}/review`, { action: 'reject', note }), 'Sent back to faculty') : setMsg({ err: 'Add a note so the faculty knows what to fix' })}><X size={16} />Send back</button>
+          <button className="btn ok" onClick={() => run(() => api.post(`/events/${id}/review`, { action: 'approve', note }), 'IT approved')}><Check size={16} />Approve</button>
+          <button className="btn danger" onClick={() => note.trim() ? run(() => api.post(`/events/${id}/review`, { action: 'reject', note }), 'Sent back to faculty') : setMsg({ err: 'Add a note so the faculty knows what to fix' })}><X size={16} />Send back</button>
         </div>
       )}
 
@@ -141,7 +141,7 @@ export default function ActivityDetail() {
 
         {studentRegs !== null && (
           studentRegs.length === 0 ? (
-            <p className="muted pad">No students have self-registered online for this activity yet.</p>
+            <p className="muted pad">No students have self-registered online for this IT yet.</p>
           ) : (
             <div className="tablewrap" style={{ marginTop: '0.75rem' }}>
               <table>
@@ -195,7 +195,7 @@ export default function ActivityDetail() {
             <thead><tr><th>#</th><th>Roll number</th><th>Name</th><th>Recognition</th>{a.canEdit && <th />}</tr></thead>
             <tbody>{a.participants.map((p, i) => (
               <tr key={p._id}><td>{i + 1}</td><td>{p.rollNumber}</td><td>{p.name}</td><td>{p.recognition}</td>
-                {a.canEdit && <td><button className="icon" aria-label="Remove student" onClick={() => run(() => api.delete(`/activities/${id}/participants/${p._id}`))}><X size={16} /></button></td>}</tr>
+                {a.canEdit && <td><button className="icon" aria-label="Remove student" onClick={() => run(() => api.delete(`/events/${id}/participants/${p._id}`))}><X size={16} /></button></td>}</tr>
             ))}</tbody>
           </table></div>
         )}
